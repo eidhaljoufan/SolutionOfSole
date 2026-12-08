@@ -13,9 +13,9 @@ class AuthModel {
         $this->db->beginTransaction();
         try {
             $hash = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = $this->db->prepare("INSERT INTO users (nama, username, password, role) VALUES (?, ?, ?, 'customer') RETURNING id");
+            $stmt = $this->db->prepare("INSERT INTO users (nama, username, password, role) VALUES (?, ?, ?, 'customer')");
             $stmt->execute([$nama, $username, $hash]);
-            $userId = $stmt->fetchColumn();
+            $userId = $this->db->lastInsertId(); // Ambil ID user yang baru masuk
 
             $stmtCust = $this->db->prepare("INSERT INTO customers (user_id, nama_pelanggan, no_hp, alamat) VALUES (?, ?, ?, ?)");
             $stmtCust->execute([$userId, $nama, $no_hp, $alamat]);

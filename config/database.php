@@ -1,19 +1,21 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-$host = "aws-0-ap-southeast-1.pooler.supabase.com"; // sesuaikan
-$port = "6543";
-$dbname = "postgres";
-$user = "postgres.xxxxxxx"; // sesuaikan
-$pass = "PASSWORD_SUPABASE_LU";
+// Konfigurasi Lokal (nanti diganti kredensial InfinityFree saat upload)
+$host   = "localhost"; 
+$dbname = "sos_db";
+$user   = "root";
+$pass   = "";
 
 try {
-    $pdo = new PDO("pgsql:host=$host;port=$port;dbname=$dbname;sslmode=require", $user, $pass, [
+    $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $user, $pass, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
     ]);
 } catch (PDOException $e) {
-    die("Koneksi gagal: " . $e->getMessage());
+    die("Koneksi Database Gagal: " . $e->getMessage());
 }
 
 function wajibRole($roles = []) {
