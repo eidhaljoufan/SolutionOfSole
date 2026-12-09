@@ -1,2 +1,16 @@
+# Kredensial database (JANGAN di-push ke GitHub!)
 config/database.php
-public/uploads/*
+
+# File dump/backup database lokal yang berisi data pelanggan
+*.sql
+
+# Sampah bawaan Windows / macOS / Editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Log error PHP lokal
+error_log
+*.log
