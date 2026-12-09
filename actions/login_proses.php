@@ -13,7 +13,7 @@ if ($aksi === 'login_customer') {
         $_SESSION['role']    = $user['role'];
         header("Location: ../customer.php");
     } else {
-        header("Location: ../login.php?pesan=username_atau_password_salah");
+        header("Location: ../login.php?pesan=username atau password salah!!!");
     }
     exit;
 }
@@ -26,7 +26,7 @@ if ($aksi === 'login_internal') {
         $_SESSION['role']    = $user['role'];
         header("Location: ../" . $user['role'] . ".php");
     } else {
-        header("Location: ../admin/index.php?pesan=akses_internal_gagal");
+        header("Location: ../admin/index.php?pesan=akses internal gagal!");
     }
     exit;
 }
@@ -39,7 +39,7 @@ if ($aksi === 'register') {
         trim($_POST['no_hp']),
         trim($_POST['alamat'])
     );
-    $msg = $sukses ? 'register_berhasil_silakan_login' : 'username_sudah_dipakai';
+    $msg = $sukses ? 'register berhasil, silahkan login!' : 'username sudah dipakai';
     header("Location: ../login.php?pesan=" . $msg);
     exit;
 }

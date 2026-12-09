@@ -1,7 +1,8 @@
+/* Two-Tone Brand SolutionOfSole: Mustard Gold (#C8A415) & Charcoal Black (#1E1E1E) */
 body {
     font-family: Arial, sans-serif;
-    background-color: #f4f4f4;
-    color: #222;
+    background-color: #f6f4ec;
+    color: #1e1e1e;
     margin: 0;
     padding: 20px;
 }
@@ -9,9 +10,33 @@ body {
 .container {
     max-width: 960px;
     margin: 0 auto;
-    background: #fff;
+    background: #ffffff;
     padding: 20px;
-    border: 1px solid #ccc;
+    border: 2px solid #1e1e1e;
+    border-top: 6px solid #c8a415;
+}
+
+.brand-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.brand-header h1, .brand-header h2, .brand-header p {
+    margin: 0;
+}
+
+.brand-logo {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+}
+
+.brand-logo-sm {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
 }
 
 .header-bar {
@@ -19,6 +44,28 @@ body {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 10px;
+}
+
+a {
+    color: #8f7208;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+a:hover {
+    color: #1e1e1e;
+    text-decoration: underline;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #d8cfa8;
+    margin: 16px 0;
+}
+
+h1, h2, h3, h4 {
+    color: #1e1e1e;
+    margin-top: 0;
 }
 
 .summary-grid {
@@ -29,22 +76,20 @@ body {
 
 .summary-box {
     flex: 1;
-    border: 1px solid #bbb;
-    background-color: #fafafa;
+    border: 1px solid #1e1e1e;
+    border-left: 5px solid #c8a415;
+    background-color: #fcfaf2;
     padding: 12px;
 }
 
 .summary-box p {
     margin: 6px 0 0 0;
     font-size: 18px;
+    color: #1e1e1e;
 }
 
 .form-inline {
     margin-bottom: 10px;
-}
-
-h2, h3, h4 {
-    margin-top: 0;
 }
 
 table {
@@ -54,36 +99,79 @@ table {
 }
 
 th, td {
-    border: 1px solid #bbb;
+    border: 1px solid #c5bc96;
     padding: 8px;
     text-align: left;
     vertical-align: top;
 }
 
 th {
-    background-color: #eaeaea;
+    background-color: #c8a415;
+    color: #1e1e1e;
+    font-weight: bold;
+    border-color: #1e1e1e;
+}
+
+tr:nth-child(even) {
+    background-color: #fcfbf6;
 }
 
 input[type="text"], input[type="password"], input[type="number"], select, textarea {
     padding: 6px;
-    border: 1px solid #999;
+    border: 1px solid #8c825c;
+    background-color: #ffffff;
+    color: #1e1e1e;
     margin: 2px 0;
 }
 
-button {
-    padding: 6px 12px;
-    background-color: #333;
-    color: #fff;
-    border: none;
-    cursor: pointer;
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #c8a415;
 }
 
-button:hover {
-    background-color: #555;
+button, .btn {
+    display: inline-block;
+    padding: 6px 12px;
+    background-color: #1e1e1e;
+    color: #f5d75f;
+    border: 1px solid #1e1e1e;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+button:hover, .btn:hover {
+    background-color: #c8a415;
+    color: #1e1e1e;
+    text-decoration: none;
+}
+
+.btn-secondary {
+    background-color: #fcfaf2;
+    color: #1e1e1e;
+    border: 1px solid #1e1e1e;
+}
+
+.btn-secondary:hover {
+    background-color: #e6dfb8;
+}
+
+.btn-danger {
+    background-color: #9e2a2b;
+    color: #ffffff;
+    border-color: #9e2a2b;
+}
+
+.btn-danger:hover {
+    background-color: #7a1f20;
+    color: #ffffff;
 }
 
 .alert {
     padding: 10px;
-    background-color: #eef;
-    border: 1px solid #99c;
+    background-color: #fcf6d8;
+    border: 1px solid #c8a415;
+    border-left: 5px solid #1e1e1e;
+    color: #1e1e1e;
 }

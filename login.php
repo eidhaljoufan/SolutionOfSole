@@ -12,6 +12,7 @@ if (isset($_SESSION['role'])) {
         <meta charset="UTF-8">
         <title>Login Customer - SolutionOfSole</title>
         <link rel="stylesheet" href="assets/style.css">
+        <link rel="icon" type="image/webp" href="assets/logo-sos.webp">
     </head>
 
     <body>

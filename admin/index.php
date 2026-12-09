@@ -12,6 +12,7 @@ if (isset($_SESSION['role']) && in_array($_SESSION['role'], ['staff', 'owner']))
     <meta charset="UTF-8">
     <title>Portal Internal - SolutionOfSole</title>
     <link rel="stylesheet" href="../assets/style.css">
+    <link rel="icon" type="image/webp" href="../assets/logo-sos.webp">
 </head>
 <body>
 <div class="container">
