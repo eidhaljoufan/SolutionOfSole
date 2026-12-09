@@ -1,8 +1,13 @@
 # Kredensial database (JANGAN di-push ke GitHub!)
 config/database.php
 
-# File dump/backup database lokal yang berisi data pelanggan
+# File dump/backup database lokal
 *.sql
+
+# Cache & dependensi Node/NPM
+npm-cache/
+.npm/
+node_modules/
 
 # Sampah bawaan Windows / macOS / Editor
 Thumbs.db
