@@ -26,5 +26,8 @@ if ($aksi === 'booking_customer') {
     } else {
         header("Location: ../customer.php?pesan=gagal_membuat_order");
     }
+
+    header("Location: ../customer.php");
+    
     exit;
 }

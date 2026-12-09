@@ -3,23 +3,20 @@ class OrderModel {
     private $db;
     public function __construct($pdo) { $this->db = $pdo; }
 
-    // Ambil data profil customer berdasarkan user_id yang sedang login
+    // --- BAGIAN CUSTOMER ---
     public function getCustomerByUserId($userId) {
         $stmt = $this->db->prepare("SELECT * FROM customers WHERE user_id = ?");
         $stmt->execute([$userId]);
         return $stmt->fetch();
     }
 
-    // Simpan Booking Order baru dari Customer
     public function buatOrderCustomer($customerId, $merk, $warna, $serviceId, $lvlKotorId) {
         $this->db->beginTransaction();
         try {
-            // 1. Ambil harga dasar & estimasi hari dari services
             $stmtSvc = $this->db->prepare("SELECT harga_dasar, estimasi_hari FROM services WHERE id = ?");
             $stmtSvc->execute([$serviceId]);
             $service = $stmtSvc->fetch();
 
-            // 2. Ambil biaya tambahan dari lvl_kotor
             $stmtLvl = $this->db->prepare("SELECT biaya_tambahan FROM lvl_kotor WHERE id = ?");
             $stmtLvl->execute([$lvlKotorId]);
             $lvl = $stmtLvl->fetch();
@@ -28,7 +25,6 @@ class OrderModel {
             $estimasiSelesai = date('Y-m-d', strtotime("+{$service['estimasi_hari']} days"));
             $kodeResi        = 'SOS-' . date('ymd') . '-' . strtoupper(substr(uniqid(), -4));
 
-            // 3. Insert ke tabel orders
             $stmtOrder = $this->db->prepare("
                 INSERT INTO orders (kode_resi, customer_id, estimasi_selesai, total_harga, status_order, status_bayar) 
                 VALUES (?, ?, ?, ?, 'Pending', 'Belum Lunas')
@@ -36,7 +32,6 @@ class OrderModel {
             $stmtOrder->execute([$kodeResi, $customerId, $estimasiSelesai, $subtotal]);
             $orderId = $this->db->lastInsertId();
 
-            // 4. Insert ke tabel order_items
             $stmtItem = $this->db->prepare("
                 INSERT INTO order_items (order_id, merk_sepatu, warna, service_id, lvl_kotor_id, subtotal, status_pengerjaan) 
                 VALUES (?, ?, ?, ?, ?, ?, 'Menunggu Validasi')
@@ -44,7 +39,6 @@ class OrderModel {
             $stmtItem->execute([$orderId, $merk, $warna, $serviceId, $lvlKotorId, $subtotal]);
             $orderItemId = $this->db->lastInsertId();
 
-            // 5. Insert log awal ke tracking_logs
             $stmtLog = $this->db->prepare("
                 INSERT INTO tracking_logs (order_item_id, status, catatan) 
                 VALUES (?, 'Order Dibuat', 'Menunggu sepatu diterima & divalidasi oleh staff')
@@ -59,10 +53,9 @@ class OrderModel {
         }
     }
 
-    // Ambil daftar pesanan & progres sepatu milik customer tertentu
     public function getOrdersByCustomer($customerId) {
         $sql = "SELECT o.kode_resi, o.tanggal_masuk, o.estimasi_selesai, o.total_harga, o.status_order, o.status_bayar,
-                       oi.id AS item_id, oi.merk_sepatu, oi.warna, oi.status_pengerjaan, oi.foto_before, oi.foto_after,
+                       oi.id AS item_id, oi.merk_sepatu, oi.warna, oi.status_pengerjaan,
                        s.nama_layanan, l.nama_tingkat
                 FROM orders o
                 JOIN order_items oi ON o.id = oi.order_id
@@ -73,5 +66,116 @@ class OrderModel {
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$customerId]);
         return $stmt->fetchAll();
+    }
+
+    // --- BAGIAN STAFF ---
+    public function getAllOrdersForStaff() {
+        $sql = "SELECT o.id AS order_id, o.kode_resi, o.tanggal_masuk, o.estimasi_selesai, o.status_order, o.status_bayar,
+                       c.nama_pelanggan, c.no_hp,
+                       oi.id AS item_id, oi.merk_sepatu, oi.warna, oi.service_id, oi.lvl_kotor_id, oi.status_pengerjaan,
+                       s.nama_layanan, l.nama_tingkat
+                FROM orders o
+                JOIN customers c ON o.customer_id = c.id
+                JOIN order_items oi ON o.id = oi.order_id
+                JOIN services s ON oi.service_id = s.id
+                JOIN lvl_kotor l ON oi.lvl_kotor_id = l.id
+                ORDER BY o.tanggal_masuk DESC";
+        return $this->db->query($sql)->fetchAll();
+    }
+
+    public function validasiDanPotongStok($orderId, $itemId, $serviceId, $lvlKotorBaruId, $staffId) {
+        $this->db->beginTransaction();
+        try {
+            $stmtHarga = $this->db->prepare("
+                SELECT (s.harga_dasar + l.biaya_tambahan) AS subtotal_baru
+                FROM services s, lvl_kotor l
+                WHERE s.id = ? AND l.id = ?
+            ");
+            $stmtHarga->execute([$serviceId, $lvlKotorBaruId]);
+            $subtotalBaru = $stmtHarga->fetchColumn();
+
+            $this->db->prepare("UPDATE order_items SET lvl_kotor_id = ?, subtotal = ?, status_pengerjaan = 'Antrean Cuci' WHERE id = ?")
+                     ->execute([$lvlKotorBaruId, $subtotalBaru, $itemId]);
+
+            $this->db->prepare("UPDATE orders SET total_harga = ?, status_order = 'Diproses' WHERE id = ?")
+                     ->execute([$subtotalBaru, $orderId]);
+
+            // Cek formula takaran bahan
+            $stmtFormula = $this->db->prepare("
+                SELECT f.material_id, f.jumlah_takaran, m.nama_bahan, m.stok_saat_ini
+                FROM formula f
+                JOIN material m ON f.material_id = m.id
+                WHERE f.service_id = ? AND f.lvl_kotor_id = ?
+            ");
+            $stmtFormula->execute([$serviceId, $lvlKotorBaruId]);
+            $resepList = $stmtFormula->fetchAll();
+
+            foreach ($resepList as $resep) {
+                if ($resep['stok_saat_ini'] < $resep['jumlah_takaran']) {
+                    throw new Exception("Stok bahan '{$resep['nama_bahan']}' tidak mencukupi!");
+                }
+
+                $this->db->prepare("UPDATE material SET stok_saat_ini = stok_saat_ini - ? WHERE id = ?")
+                         ->execute([$resep['jumlah_takaran'], $resep['material_id']]);
+
+                $this->db->prepare("
+                    INSERT INTO material_logs (material_id, order_item_id, tipe, jumlah, keterangan)
+                    VALUES (?, ?, 'KELUAR', ?, 'Pemakaian otomatis order item #$itemId')
+                ")->execute([$resep['material_id'], $itemId, $resep['jumlah_takaran']]);
+            }
+
+            $this->db->prepare("
+                INSERT INTO tracking_logs (order_item_id, status, catatan, updated_by)
+                VALUES (?, 'Antrean Cuci', 'Sepatu divalidasi & bahan baku dialokasikan', ?)
+            ")->execute([$itemId, $staffId]);
+
+            $this->db->commit();
+            return ['sukses' => true, 'pesan' => 'Order divalidasi & stok bahan otomatis terpotong!'];
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            return ['sukses' => false, 'pesan' => $e->getMessage()];
+        }
+    }
+
+    public function updateProgresTracker($orderId, $itemId, $statusBaru, $statusBayar, $catatan, $staffId) {
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("UPDATE order_items SET status_pengerjaan = ? WHERE id = ?")
+                     ->execute([$statusBaru, $itemId]);
+
+            $statusOrder = ($statusBaru === 'Selesai') ? 'Selesai' : 'Diproses';
+            $this->db->prepare("UPDATE orders SET status_order = ?, status_bayar = ? WHERE id = ?")
+                     ->execute([$statusOrder, $statusBayar, $orderId]);
+
+            $this->db->prepare("
+                INSERT INTO tracking_logs (order_item_id, status, catatan, updated_by)
+                VALUES (?, ?, ?, ?)
+            ")->execute([$itemId, $statusBaru, $catatan, $staffId]);
+
+            $this->db->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            return false;
+        }
+    }
+
+    public function restockMaterial($materialId, $jumlahTambah, $keterangan) {
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("UPDATE material SET stok_saat_ini = stok_saat_ini + ? WHERE id = ?")
+                     ->execute([$jumlahTambah, $materialId]);
+
+            $this->db->prepare("
+                INSERT INTO material_logs (material_id, tipe, jumlah, keterangan)
+                VALUES (?, 'MASUK', ?, ?)
+            ")->execute([$materialId, $jumlahTambah, $keterangan]);
+
+            $this->db->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            return false;
+        }
     }
 }
