@@ -4,7 +4,7 @@ date_default_timezone_set('Asia/Jakarta');
 
 $host     = 'sql205.infinityfree.com';
 $port     = '3306';
-$dbname   = 'if0_43642515_XXX'; // Ganti XXX sesuai nama database di panel InfinityFree
+$dbname   = 'if0_43642515_sos_db';
 $username = 'if0_43642515';
 $password = 'S0lut1on0fS0le';
 
